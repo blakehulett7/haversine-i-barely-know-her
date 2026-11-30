@@ -3,7 +3,7 @@ package metrics
 import "base:intrinsics"
 import "core:fmt"
 
-ENABLE_PROFILER :: #config(PROF, false)
+ENABLE_PROFILER :: #config(PROF, true)
 
 global_profiler: profiler
 global_parent: int

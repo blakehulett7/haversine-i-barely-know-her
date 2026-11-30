@@ -27,6 +27,7 @@ go.work.sum
 # env file
 .env
 
+*.csv
 *.json
 *.f64
 *.txt
