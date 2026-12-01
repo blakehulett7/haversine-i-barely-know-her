@@ -16,6 +16,7 @@ radians_from_degrees :: proc(degrees: f64) -> f64 {
 earth_radius :: 6372.8
 Double_Earth_Radius :: 2.0 * earth_radius
 Rad_converter :: 0.01745329251994329577
+Negative_Rad_Converter :: -Rad_converter
 Half_rad_converter :: Rad_converter / 2
 
 haversine :: proc(x0, y0, x1, y1: f64) -> f64 {
@@ -264,8 +265,8 @@ reduced_haversine :: proc(pairs: []generator.Pair) -> f64 {
 	for pair in pairs {
 		half_dLat := Half_rad_converter * (pair.x1 - pair.x0)
 		half_dLon := Half_rad_converter * (pair.y1 - pair.y0)
-		shifted_lat1 := math.fmuladd(-Rad_converter, math.abs(pair.x0), Half_PI)
-		shifted_lat2 := math.fmuladd(-Rad_converter, math.abs(pair.x1), Half_PI)
+		shifted_lat1 := math.fmuladd(Negative_Rad_Converter, math.abs(pair.x0), Half_PI)
+		shifted_lat2 := math.fmuladd(Negative_Rad_Converter, math.abs(pair.x1), Half_PI)
 
 		pos_s0 := math.abs(half_dLat)
 		quarter_s0 := Half_PI - math.abs(pos_s0 - Half_PI)
