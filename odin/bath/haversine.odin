@@ -257,3 +257,35 @@ simplified_haversine :: proc(pairs: []generator.Pair) -> f64 {
 	}
 	return sum
 }
+
+reduced_haversine :: proc(pairs: []generator.Pair) -> f64 {
+	sum: f64
+	sum_coefficient := Double_Earth_Radius / f64(len(pairs))
+	for pair in pairs {
+		half_dLat := Half_rad_converter * (pair.x1 - pair.x0)
+		half_dLon := Half_rad_converter * (pair.y1 - pair.y0)
+		shifted_lat1 := math.fmuladd(-Rad_converter, math.abs(pair.x0), Half_PI)
+		shifted_lat2 := math.fmuladd(-Rad_converter, math.abs(pair.x1), Half_PI)
+
+		pos_s0 := math.abs(half_dLat)
+		quarter_s0 := Half_PI - math.abs(pos_s0 - Half_PI)
+		s0 := minimax_sine_unrolled(quarter_s0)
+
+		pos_s1 := math.abs(half_dLon)
+		quarter_s1 := Half_PI - math.abs(pos_s1 - Half_PI)
+		s1 := minimax_sine_unrolled(quarter_s1)
+
+		c0 := minimax_sine_unrolled(shifted_lat1)
+		c1 := minimax_sine_unrolled(shifted_lat2)
+
+		a := math.fmuladd(s0, s0, c0 * c1 * s1 * s1)
+		needs_transform := a > Max_ArcSine_Squared
+
+		asine_input := needs_transform ? 1.0 - a : a
+		core := minimax_arcsine_unrolled_from_squared(asine_input)
+		asine_out := needs_transform ? Half_PI - core : core
+
+		sum = math.fmuladd(asine_out, sum_coefficient, sum)
+	}
+	return sum
+}

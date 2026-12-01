@@ -15,14 +15,8 @@ Expected_AVG :: 1684.9479155032038
 main :: proc() {
 	tests := [?]repetition_test {
 		{"Reference", ref_pairs},
-		{"Bath", bath_pairs},
-		{"Expanded", bath.expanded_haversine},
-		{"v1", bath.simplified_haversine_v1},
-		{"v2", bath.simplified_haversine_v2},
-		{"v3", bath.simplified_haversine_v3},
-		{"v4", bath.simplified_haversine_v4},
-		{"v5", bath.simplified_haversine_v5},
-		{"v6", bath.simplified_haversine},
+		{"Simplified", bath.simplified_haversine},
+		{"Reduced", bath.reduced_haversine},
 	}
 
 	testers: [len(tests)]reps.tester
