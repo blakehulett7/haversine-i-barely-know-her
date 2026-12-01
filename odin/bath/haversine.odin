@@ -223,7 +223,7 @@ simplified_haversine_v5 :: proc(pairs: []generator.Pair) -> f64 {
 }
 
 simplified_haversine :: proc(pairs: []generator.Pair) -> f64 {
-	// NOTE: not sure how this math works, but its a further input simplifier
+	// NOTE: il fin
 	sum: f64
 	sum_coefficient := Double_Earth_Radius / f64(len(pairs))
 	for pair in pairs {
@@ -235,20 +235,15 @@ simplified_haversine :: proc(pairs: []generator.Pair) -> f64 {
 		shifted_lat1 := math.fmuladd(lat_coefficient_1, pair.x0, Half_PI)
 		shifted_lat2 := math.fmuladd(lat_coefficient_2, pair.x1, Half_PI)
 
-		// s0 := sine(dLat / 2)
 		pos_s0 := math.abs(half_dLat)
 		quarter_s0 := pos_s0 > Half_PI ? math.PI - pos_s0 : pos_s0
 		s0 := minimax_sine_unrolled(quarter_s0)
 
-		// s1 := sine(dLon / 2)
 		pos_s1 := math.abs(half_dLon)
 		quarter_s1 := pos_s1 > Half_PI ? math.PI - pos_s1 : pos_s1
 		s1 := minimax_sine_unrolled(quarter_s1)
 
-		// c0 := sine(shifted_lat1)
 		c0 := minimax_sine_unrolled(shifted_lat1)
-
-		// c1 := sine(shifted_lat2)
 		c1 := minimax_sine_unrolled(shifted_lat2)
 
 		a := math.fmuladd(s0, s0, c0 * c1 * s1 * s1)
