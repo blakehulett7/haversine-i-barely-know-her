@@ -2,6 +2,7 @@ package bath
 
 import "../generator"
 import "core:math"
+import "core:simd"
 
 square :: proc(a: f64) -> f64 {
 	result := a * a
@@ -18,6 +19,9 @@ Double_Earth_Radius :: 2.0 * earth_radius
 Rad_converter :: 0.01745329251994329577
 Negative_Rad_Converter :: -Rad_converter
 Half_rad_converter :: Rad_converter / 2
+
+Half_Rad_Converter_Wide :: #simd[2]f64{Half_rad_converter, Half_rad_converter}
+Negative_Rad_Converter_Wide :: #simd[2]f64{-Rad_converter, -Rad_converter}
 
 haversine :: proc(x0, y0, x1, y1: f64) -> f64 {
 	lat1 := x0
@@ -231,10 +235,11 @@ simplified_haversine :: proc(pairs: []generator.Pair) -> f64 {
 		lat_coefficient_1 := pair.x0 < 0 ? Rad_converter : -Rad_converter
 		lat_coefficient_2 := pair.x1 < 0 ? Rad_converter : -Rad_converter
 
-		half_dLat := Half_rad_converter * (pair.x1 - pair.x0)
-		half_dLon := Half_rad_converter * (pair.y1 - pair.y0)
 		shifted_lat1 := math.fmuladd(lat_coefficient_1, pair.x0, Half_PI)
 		shifted_lat2 := math.fmuladd(lat_coefficient_2, pair.x1, Half_PI)
+
+		half_dLat := Half_rad_converter * (pair.x1 - pair.x0)
+		half_dLon := Half_rad_converter * (pair.y1 - pair.y0)
 
 		pos_s0 := math.abs(half_dLat)
 		quarter_s0 := pos_s0 > Half_PI ? math.PI - pos_s0 : pos_s0
@@ -289,4 +294,34 @@ reduced_haversine :: proc(pairs: []generator.Pair) -> f64 {
 		sum = math.fmuladd(asine_out, sum_coefficient, sum)
 	}
 	return sum
+}
+
+wide_haversine_dumb :: proc(pairs: []generator.Pair) -> f64 {
+	sum: #simd[2]f64
+	sum_coefficient: #simd[2]f64 = Double_Earth_Radius / f64(len(pairs))
+	for pair in pairs {
+		pair_wide := widen_dumb(pair)
+
+		half_dLat := Half_Rad_Converter_Wide * (pair_wide.x1 - pair_wide.x0)
+		half_dLon := Half_Rad_Converter_Wide * (pair_wide.y1 - pair_wide.y0)
+		shifted_lat1 := simd.fused_mul_add(Negative_Rad_Converter_Wide, simd.abs(pair_wide.x0), Half_PI_Wide)
+		shifted_lat2 := simd.fused_mul_add(Negative_Rad_Converter_Wide, simd.abs(pair_wide.x1), Half_PI_Wide)
+
+		pos_s0 := simd.abs(half_dLat)
+		quarter_s0 := Half_PI_Wide - simd.abs(pos_s0 - Half_PI_Wide)
+		s0 := minimax_sine_unrolled_wide(quarter_s0)
+
+		pos_s1 := simd.abs(half_dLon)
+		quarter_s1 := Half_PI_Wide - simd.abs(pos_s1 - Half_PI)
+		s1 := minimax_sine_unrolled_wide(quarter_s1)
+
+		c0 := minimax_sine_unrolled_wide(shifted_lat1)
+		c1 := minimax_sine_unrolled_wide(shifted_lat2)
+
+		a := simd.fused_mul_add(s0, s0, c0 * c1 * s1 * s1)
+		asine_out := predicated_asine(a)
+
+		sum = simd.fused_mul_add(asine_out, sum_coefficient, sum)
+	}
+	return simd.extract(sum, 0)
 }

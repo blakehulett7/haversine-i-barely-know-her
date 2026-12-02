@@ -1,11 +1,22 @@
 package bath
 
+import "../generator"
 import "base:intrinsics"
 import "core:math"
+import "core:simd"
 
 Half_PI: f64 = math.PI / 2.0
 Max_ArcSine: f64 = 1.0 / sqrt(2.0)
 Max_ArcSine_Squared: f64 = Max_ArcSine * Max_ArcSine
+
+Half_PI_Wide: #simd[2]f64 = Half_PI
+
+Pair_Wide :: struct {
+	x0: #simd[2]f64,
+	x1: #simd[2]f64,
+	y0: #simd[2]f64,
+	y1: #simd[2]f64,
+}
 
 asine :: proc "contextless" (x: f64) -> f64 {
 	if x <= Max_ArcSine {
@@ -93,6 +104,24 @@ minimax_sine_unrolled :: proc "contextless" (x: f64) -> f64 {
 	return res * x
 }
 
+@(private)
+minimax_sine_unrolled_wide :: proc "contextless" (x: #simd[2]f64) -> #simd[2]f64 {
+	x2 := x * x
+
+	res := #simd[2]f64{0h3ce883c1c5deffbe, 0h3ce883c1c5deffbe}
+	res = simd.fused_mul_add(res, x2, 0hbd6ae43dc9bf8ba7)
+	res = simd.fused_mul_add(res, x2, 0h3de6123ce513b09f)
+	res = simd.fused_mul_add(res, x2, 0hbe5ae6454d960ac4)
+	res = simd.fused_mul_add(res, x2, 0h3ec71de3a52aab96)
+	res = simd.fused_mul_add(res, x2, 0hbf2a01a01a014eb6)
+	res = simd.fused_mul_add(res, x2, 0h3f811111111110c9)
+	res = simd.fused_mul_add(res, x2, 0hbfc5555555555555)
+	res = simd.fused_mul_add(res, x2, 0h3ff0000000000000)
+
+	return res * x
+}
+
+
 sine :: proc "contextless" (x: f64) -> f64 {
 	pos := math.abs(x)
 	quarter_x := pos > Half_PI ? math.PI - pos : pos
@@ -103,4 +132,17 @@ sine :: proc "contextless" (x: f64) -> f64 {
 
 sqrt :: proc "contextless" (x: f64) -> f64 {
 	return intrinsics.sqrt(x)
+}
+
+wide_abs :: proc(input: #simd[2]f64) -> #simd[2]f64 {
+	return simd.abs(input)
+}
+
+widen_dumb :: proc(pair: generator.Pair) -> Pair_Wide {
+	return Pair_Wide {
+		x0 = #simd[2]f64{pair.x0, pair.x0},
+		x1 = #simd[2]f64{pair.x1, pair.x1},
+		y0 = #simd[2]f64{pair.y0, pair.y0},
+		y1 = #simd[2]f64{pair.y1, pair.y1},
+	}
 }
