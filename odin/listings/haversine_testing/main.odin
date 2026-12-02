@@ -17,6 +17,7 @@ main :: proc() {
 		{"Reference", ref_pairs},
 		{"Simplified", bath.simplified_haversine},
 		{"Reduced", bath.reduced_haversine},
+		{"Wide Dumb", bath.wide_haversine_dumb},
 	}
 
 	testers: [len(tests)]reps.tester
