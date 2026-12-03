@@ -325,3 +325,37 @@ wide_haversine_dumb :: proc(pairs: []generator.Pair) -> f64 {
 	}
 	return simd.extract(sum, 0)
 }
+
+wide_haversine_v1 :: proc(pairs: []generator.Pair) -> f64 {
+	len_pairs := len(pairs)
+	sum: #simd[2]f64
+	sum_coefficient: #simd[2]f64 = Double_Earth_Radius / f64(len(pairs))
+	for i := 0; i < len_pairs; i += 2 {
+		x0 := #simd[2]f64{pairs[i].x0, pairs[i + 1].x0}
+		y0 := #simd[2]f64{pairs[i].y0, pairs[i + 1].y0}
+		x1 := #simd[2]f64{pairs[i].x1, pairs[i + 1].x1}
+		y1 := #simd[2]f64{pairs[i].y1, pairs[i + 1].y1}
+
+		half_dLat := Half_Rad_Converter_Wide * (x1 - x0)
+		half_dLon := Half_Rad_Converter_Wide * (y1 - y0)
+		shifted_lat1 := simd.fused_mul_add(Negative_Rad_Converter_Wide, simd.abs(x0), Half_PI_Wide)
+		shifted_lat2 := simd.fused_mul_add(Negative_Rad_Converter_Wide, simd.abs(x1), Half_PI_Wide)
+
+		pos_s0 := simd.abs(half_dLat)
+		quarter_s0 := Half_PI_Wide - simd.abs(pos_s0 - Half_PI_Wide)
+		s0 := minimax_sine_unrolled_wide(quarter_s0)
+
+		pos_s1 := simd.abs(half_dLon)
+		quarter_s1 := Half_PI_Wide - simd.abs(pos_s1 - Half_PI)
+		s1 := minimax_sine_unrolled_wide(quarter_s1)
+
+		c0 := minimax_sine_unrolled_wide(shifted_lat1)
+		c1 := minimax_sine_unrolled_wide(shifted_lat2)
+
+		a := simd.fused_mul_add(s0, s0, c0 * c1 * s1 * s1)
+		asine_out := predicated_asine(a)
+
+		sum = simd.fused_mul_add(asine_out, sum_coefficient, sum)
+	}
+	return simd.reduce_add_pairs(sum) / f64(len_pairs)
+}
