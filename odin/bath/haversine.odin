@@ -327,6 +327,7 @@ wide_haversine_dumb :: proc(pairs: []generator.Pair) -> f64 {
 }
 
 wide_haversine_v1 :: proc(pairs: []generator.Pair) -> f64 {
+	// NOTE: Also includes a removal of the unnecessary fabs(half_dLat)
 	len_pairs := len(pairs)
 	sum: #simd[2]f64
 	sum_coefficient: #simd[2]f64 = Double_Earth_Radius / f64(len(pairs))
@@ -341,12 +342,11 @@ wide_haversine_v1 :: proc(pairs: []generator.Pair) -> f64 {
 		shifted_lat1 := simd.fused_mul_add(Negative_Rad_Converter_Wide, simd.abs(x0), Half_PI_Wide)
 		shifted_lat2 := simd.fused_mul_add(Negative_Rad_Converter_Wide, simd.abs(x1), Half_PI_Wide)
 
-		pos_s0 := simd.abs(half_dLat)
-		quarter_s0 := Half_PI_Wide - simd.abs(pos_s0 - Half_PI_Wide)
+		quarter_s0 := Half_PI_Wide - simd.abs(half_dLat - Half_PI_Wide)
 		s0 := minimax_sine_unrolled_wide(quarter_s0)
 
 		pos_s1 := simd.abs(half_dLon)
-		quarter_s1 := Half_PI_Wide - simd.abs(pos_s1 - Half_PI)
+		quarter_s1 := Half_PI_Wide - simd.abs(pos_s1 - Half_PI_Wide)
 		s1 := minimax_sine_unrolled_wide(quarter_s1)
 
 		c0 := minimax_sine_unrolled_wide(shifted_lat1)
