@@ -397,7 +397,6 @@ wide_haversine_compiler_load :: proc(pairs: []generator.Pair) -> f64 {
 
 wide_haversine_load_and_shuffle :: proc(pairs: []generator.Pair) -> f64 {
 	ptr := ([^]simd.f64x2)(raw_data(pairs))
-
 	sum: #simd[2]f64
 	sum_coefficient: #simd[2]f64 = Double_Earth_Radius / f64(len(pairs))
 	for i := 0; i < len(pairs) * 2; i += 4 {
